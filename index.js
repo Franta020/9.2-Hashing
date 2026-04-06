@@ -4,6 +4,7 @@ import bcrypt from "bcrypt";
 import session from "express-session";
 import passport from "passport";
 import { Strategy } from "passport-local";
+import GoogleStrategy from "passport-google-oauth2";
 import env from "dotenv";
 
 const app = express();
@@ -12,11 +13,11 @@ const saltRounds = 10;
 env.config();
 
 const db = new pg.Pool({
-  user: "postgres",
-  host: "localhost",
-  database: "Authentication",
-  password: "MojeHesloNaPostgres",
-  port: 5432,
+  user: process.env.DB_USER,
+  host: process.env.DB_HOST,
+  database: process.env.DB_DATABASE,
+  password: process.env.DB_PASSWORD,
+  port: process.env.DB_PORT,
 });
 
 app.use(express.urlencoded({ extended: true }));
@@ -52,6 +53,13 @@ app.get("/secrets", (req, res) => {
     res.redirect("/login");
   }
 });
+
+app.get(
+  "/auth/google",
+  passport.authenticate("google", {
+    scope: [profile, email],
+  }),
+);
 
 app.post("/register", async (req, res) => {
   const { username: email, password } = req.body;
@@ -125,6 +133,7 @@ app.post(
 );
 
 passport.use(
+  "local",
   new Strategy(async function verify(username, password, cb) {
     try {
       const result = await db.query("SELECT * FROM users WHERE username = $1", [
@@ -152,6 +161,21 @@ passport.use(
       return cb(err);
     }
   }),
+);
+
+passport.use(
+  "google",
+  new GoogleStrategy(
+    {
+      clientID: process.env.GOOGLE_ID,
+      clientSecret: process.env.GOOGLE_SECRET,
+      callbackURL: "http://localhost:3000/auth/google/secrets",
+      userProfileURL: "http:/www.googleapis.com/oauth2/v3/userinfo",
+    },
+    async (accesToken, refreshToken, Profiler, cb) => {
+      console.log(profile);
+    },
+  ),
 );
 
 passport.serializeUser((user, cb) => {
