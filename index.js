@@ -57,7 +57,15 @@ app.get("/secrets", (req, res) => {
 app.get(
   "/auth/google",
   passport.authenticate("google", {
-    scope: [profile, email],
+    scope: ["email"],
+  }),
+);
+
+app.get(
+  "/auth/google/secrets",
+  passport.authenticate("google", {
+    successRedirect: "/secrets",
+    failureRedirect: "/login",
   }),
 );
 
@@ -172,9 +180,7 @@ passport.use(
       callbackURL: "http://localhost:3000/auth/google/secrets",
       userProfileURL: "http:/www.googleapis.com/oauth2/v3/userinfo",
     },
-    async (accesToken, refreshToken, Profiler, cb) => {
-      console.log(profile);
-    },
+    async (accesToken, refreshToken, profile, cb) => {},
   ),
 );
 
